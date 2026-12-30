@@ -105,6 +105,12 @@
               "zone.js/testing"
             ],
             "tsConfig": "tsconfig.spec.json",
+            "fileReplacements": [
+              {
+                "replace": "src/environments/environment.ts",
+                "with": "src/environments/environment.cicd.ts"
+              }
+            ],
             "karmaConfig": "karma.conf.js",
             "assets": [
               {

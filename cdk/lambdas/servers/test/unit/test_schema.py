@@ -47,6 +47,7 @@ class TestLaunchableServerSchema(BaseTestMAS):
                 },
                 'status_time': datetime(2024, 12, 24, 3, 48, 19, 828149, tzinfo=UTC),
                 'online': False,
+                'ip_address': None,
                 'players': {'max': 0, 'online': 0},
                 'version': 5449
             },
@@ -91,6 +92,7 @@ class TestLaunchableServerSchema(BaseTestMAS):
                 'name': 'test',
                 'description': 'A Minecraft server',
                 'online': False,
+                'ip_address': None,
                 'mc_version': {'name': 'N/A', 'protocol': -1},
                 'favicon': None,
                 'instance_configuration': {

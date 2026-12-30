@@ -8,6 +8,7 @@ from time import sleep
 
 import boto3
 from boto3.dynamodb.conditions import Attr
+from dns.exception import DNSException
 from mcstatus import JavaServer
 
 from config import config, logger
@@ -89,12 +90,11 @@ class BasicServer(UserDict):
     def update_status(self):
         logger.info('Updating MCServer %s status', str(self), hostname=self.data['hostname'])
 
-        if not hasattr(self, '_server'):
-            self._server = JavaServer.lookup(self.data['hostname'])
-
+        # The launcher can assign a different address on every start.
+        self.data['ip_address'] = None
         try:
-            # Check status by connecting to the server
-            status = self._server.status().raw
+            server = JavaServer.lookup(self.data['hostname'])
+            status = server.status().raw
             logger.debug('Server raw status: %s', status, hostname=self.data['hostname'])
             # Deserialize the status in a way we've customized
             status = self.status_schema.load(status)
@@ -105,11 +105,17 @@ class BasicServer(UserDict):
                 'mc_version': status['version'],
                 'favicon': status.get('favicon')
             })
-        except (ConnectionRefusedError, BrokenPipeError, OSError) as e:
+        except (OSError, DNSException) as e:
             # Server is not running
             logger.info('Could not contact server: %s', e, hostname=self.data['hostname'])
             self.data['online'] = False
             self.data['players'] = {'max': 0, 'online': 0}
+        else:
+            # A failed address lookup should not hide a successful status check.
+            try:
+                self.data['ip_address'] = str(server.address.resolve_ip(lifetime=1))
+            except (OSError, DNSException) as e:
+                logger.info('Could not resolve server address: %s', e, hostname=self.data['hostname'])
         logger.debug('Updated status', online=self.data['online'], hostname=self.data['hostname'])
 
         # Save new status to DB
