@@ -4,6 +4,7 @@ import { MCVersion } from './mcversion';
 export interface MCServer {
     name: string;
     hostname: string;
+    ip_address?: string | null;
     description: string;
     online?: boolean;
     launching?: boolean;

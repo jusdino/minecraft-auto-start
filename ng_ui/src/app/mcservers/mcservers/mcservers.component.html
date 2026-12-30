@@ -17,6 +17,9 @@
         </mat-card-header>
         <mat-card-content>
           <div>
+            @if (server.online && server.ip_address) {
+              <p>Direct IP: <code>{{server.ip_address}}</code></p>
+            }
             <p>{{server.mc_version.name}}</p>
             <p>{{server.description}}</p>
             <p class="font-italic">{{server.players.online}} of {{server.players.max}} players online</p>

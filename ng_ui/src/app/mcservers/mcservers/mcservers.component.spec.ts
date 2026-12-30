@@ -4,42 +4,23 @@ import { MCServersService } from '../mcservers.service';
 import { AuthService } from '../../auth/auth.service';
 import { MCServer } from '../models/mcserver';
 import { of } from 'rxjs';
-import { MatCardModule } from '@angular/material/card';
-import { By } from '@angular/platform-browser';
 
 describe('MCServersComponent', () => {
   let component: MCServersComponent;
   let fixture: ComponentFixture<MCServersComponent>;
   let mcServersServiceMock: Partial<MCServersService>;
-  let authServiceMock: jasmine.SpyObj<AuthService>;
 
   beforeEach(() => {
-    // Create a simple mock object with just the servers$ property
-    mcServersServiceMock = {
-      servers$: of([]) // Default empty array
-    };
-
-    authServiceMock = jasmine.createSpyObj('AuthService', [
-      'isAuthenticated'
-    ]);
-
+    mcServersServiceMock = { servers$: of([]) };
     TestBed.configureTestingModule({
-      imports: [
-        MCServersComponent,
-        MatCardModule
-      ],
-      providers: [
-        { provide: MCServersService, useValue: mcServersServiceMock },
-        { provide: AuthService, useValue: authServiceMock }
-      ]
+      imports: [MCServersComponent],
+      providers: [{ provide: AuthService, useValue: {} }]
+    }).overrideComponent(MCServersComponent, {
+      set: { providers: [{ provide: MCServersService, useValue: mcServersServiceMock }] }
     });
 
     fixture = TestBed.createComponent(MCServersComponent);
     component = fixture.componentInstance;
-
-    // We need to specifically override the injected mcServers property
-    // with our mock
-    component.mcServers = mcServersServiceMock as MCServersService;
     fixture.detectChanges();
   });
 
@@ -47,109 +28,57 @@ describe('MCServersComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should display servers when they are loaded', () => {
-    const mockServers: MCServer[] = [
-      { 
-        hostname: 'test.example.org',
-        name: 'test',
-        status: { description: 'Online' },
-        launch_time: +new Date('2024-01-24T12:00:00Z'),
-        status_time: +new Date('2024-01-24T12:00:00Z'),
-      } as MCServer
-    ];
-    
-    // Update the mock observable with test data
-    mcServersServiceMock.servers$ = of(mockServers);
+  const server: MCServer = {
+    hostname: 'test.example.org',
+    name: 'Test world',
+    description: 'Playing',
+    mc_version: { name: '1.20.4', protocol: 765 },
+    players: { online: 1, max: 5 },
+    launch_time: 1706097600,
+    status_time: 1706097600
+  };
 
+  function render(details: Partial<MCServer>): string {
+    mcServersServiceMock.servers$ = of([{ ...server, ...details }]);
     fixture.detectChanges();
-    
-    // Check that we have the mat-card we expect
-    const matCards = fixture.nativeElement.querySelectorAll('mat-card');
-    expect(matCards.length).toBe(1);
+    return fixture.nativeElement.querySelector('mat-card').textContent;
+  }
 
-    // Verify that the hostname and name are displayed in our card
-    const cardContent = matCards[0].textContent;
-    expect(cardContent).toContain('test.example.org');
-    expect(cardContent).toContain('test');
+  it('shows the direct IP alongside the hostname when online', () => {
+    const card = render({ online: true, ip_address: '203.0.113.7' });
+    expect(card).toContain(server.name);
+    expect(card).toContain(server.hostname);
+    expect(card).toContain('203.0.113.7');
   });
 
-  describe('isServerOnline', () => {
-    it('should return true when server is online', () => {
-      const server: MCServer = {
-        status: { description: 'Some server that is fun' }
-      } as MCServer;
-      
-      expect(component.isServerOnline(server)).toBeTrue();
-    });
-
-    it('should return false when server is offline', () => {
-      const server: MCServer = {
-        status: { description: 'Offline' }
-      } as MCServer;
-      
-      expect(component.isServerOnline(server)).toBeFalse();
-    });
-
-    it('should return false when status is undefined', () => {
-      const server: MCServer = {} as MCServer;
-      
-      expect(component.isServerOnline(server)).toBeFalse();
-    });
+  it('hides stale addresses while offline or waiting for details', () => {
+    const ip = '203.0.113.7';
+    expect(render({ online: true, ip_address: ip })).toContain(ip);
+    expect(render({ online: false, ip_address: ip })).not.toContain(ip);
+    expect(render({ ip_address: ip })).not.toContain(ip);
   });
 
+  it('keeps the hostname without an IP label when resolution fails', () => {
+    const card = render({ online: true, ip_address: null });
+    expect(card).toContain(server.hostname);
+    expect(card).not.toContain('Direct IP');
+  });
 
   describe('isServerLaunchable', () => {
     it('should return true when server is offline and not launching', () => {
-      const server: MCServer = {
-        status: { description: 'Offline' }
-      } as MCServer;
-      expect(component.isServerLaunchable(server)).toBeTrue();
+      expect(component.isServerLaunchable({ ...server, online: false, launching: false })).toBeTrue();
     });
 
     it('should return false before server details are loaded', () => {
-        const server: MCServer = {
-  "name": "lu-tze",
-  "hostname": "lu-tze.dev.frahm.space",
-  "version": 446,
-  "status_time": 1735099057.475343,
-  "status": {
-    "description": "Offline",
-    "players": {
-      "max": 0,
-      "online": 0
-    },
-    "version": {
-      "name": "N/A",
-      "protocol": -1
-    },
-    "favicon": null
-  },
-  "launch_time": 1733728419,
-  "instance_configuration": {
-    "instance_type": "t3.large",
-    "volume_size": 20,
-    "memory_size": "6144m",
-    "java_version": "17",
-    "s3_schematic_prefix": "common"
-  }
-}
+      expect(component.isServerLaunchable(server)).toBeFalse();
     });
 
     it('should return false when server is online', () => {
-      const server: MCServer = {
-        status: { description: 'Online' }
-      } as MCServer;
-      
-      expect(component.isServerLaunchable(server)).toBeFalsy();
+      expect(component.isServerLaunchable({ ...server, online: true, launching: false })).toBeFalse();
     });
 
     it('should return false when server is launching', () => {
-      const server: MCServer = {
-        status: { description: 'Offline' },
-        launch_pct: 50
-      } as MCServer;
-      
-      expect(component.isServerLaunchable(server)).toBeFalsy();
+      expect(component.isServerLaunchable({ ...server, online: false, launching: true })).toBeFalse();
     });
   });
 });

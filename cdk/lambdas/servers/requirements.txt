@@ -15,7 +15,9 @@ botocore==1.35.5
     #   boto3
     #   s3transfer
 dnspython==2.6.1
-    # via mcstatus
+    # via
+    #   -r lambdas/servers/requirements.in
+    #   mcstatus
 jmespath==1.0.1
     # via
     #   aws-lambda-powertools

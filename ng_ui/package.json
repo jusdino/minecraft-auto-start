@@ -8,8 +8,8 @@
     "build": "npm run generate-env && ng build --base-href /ui/",
     "build:prod": "npm run generate-env && ng build --base-href /ui/ --configuration production",
     "build:watch": "npm run generate-env && ng build --base-href /ui/ --watch --configuration development",
-    "test": "ng test --watch=false",
-    "test:watch": "ng test"
+    "test": "npm run generate-env && ng test --watch=false",
+    "test:watch": "npm run generate-env && ng test"
   },
   "private": true,
   "dependencies": {
